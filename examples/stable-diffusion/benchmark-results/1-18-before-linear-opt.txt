@@ -1,0 +1,220 @@
+GPU profiling enabled
+
+=== Stable Diffusion Image Generation ===
+
+Prompt: "a beautiful sunset over mountains, digital art, highly detailed"
+Seed: 1377
+Steps: 30
+Guidance scale: 7.5
+
+Initializing SD generator (compiling shaders)...
+Loading models...
+Loaded tokenizer: 49408 vocab entries, 48888 merges
+
+Warming up (1 full runs)...
+Warmup complete.
+
+Generating image...
+
+=== Performance ===
+  CLIP encoding:           15.0 ms
+  Diffusion (30 steps):  1990.4 ms (66.3 ms/step)
+  VAE decoding:            43.3 ms
+  Total:                 2050.9 ms
+
+Saving image to result.png...
+
+=== Image Stats (Profile) ===
+  R: mean=0.532691 (0.532258) min=0.031373 (0.035294) max=1.000000 (1.000000) std=0.266647 (0.266117)
+  G: mean=0.367019 (0.366639) min=0.000000 (0.000000) max=1.000000 (1.000000) std=0.218609 (0.217949)
+  B: mean=0.345200 (0.345561) min=0.000000 (0.000000) max=1.000000 (1.000000) std=0.284818 (0.284763)
+  Result: PASSED
+Profile image stats check PASSED.
+Done! Image saved to result.png
+
+=== GPU Kernel Performance (Grouped) ===
+KernelGroup                     Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+linearTiled                        572.11     4948      0.116  32.8%
+conv2d_cm_nhwc                     325.71     1896      0.172  18.7%
+flashAttention2                    316.82      300      1.056  18.2%
+winogradDomainGemmF43_v2           228.12     1080      0.211  13.1%
+flashAttention2_tiled              101.53      324      0.313   5.8%
+reduce                              62.70     3350      0.019   3.6%
+flashAttention2_small               45.01      360      0.125   2.6%
+groupNormNormalize                  27.51     1860      0.015   1.6%
+winogradInputTransformBlock16       15.99     1080      0.015   0.9%
+winogradOutputTransformBlock16      15.16     1080      0.014   0.9%
+layerNormNormalize                  14.36     1490      0.010   0.8%
+linearGemv                          10.22      720      0.014   0.6%
+batchGemm                            5.37        2      2.687   0.3%
+softmax                              2.01        1      2.011   0.1%
+materialize                          1.99      127      0.016   0.1%
+--------------------------------------------------------------------------------
+TOTAL                             1744.62    18618
+
+=== linearTiled Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+linearTiled TM=32 TN=64 TK=32 M=8192 K=320 N=2560 T=half                    75.17      150      0.501  13.1%
+linearTiled TM=64 TN=32 TK=32 M=2048 K=640 N=640 T=half                     68.84      900      0.076  12.0%
+linearTiled TM=32 TN=64 TK=64 M=512 K=1280 N=1280 T=half                    65.43      900      0.073  11.4%
+linearTiled TM=32 TN=32 TK=32 M=8192 K=320 N=320 T=half                     58.26      900      0.065  10.2%
+linearTiled TM=128 TN=64 TK=32 M=2048 K=640 N=5120 T=half                   51.16      150      0.341   8.9%
+linearTiled TM=128 TN=64 TK=64 M=512 K=1280 N=10240 T=half                  49.46      150      0.330   8.6%
+linearTiled TM=32 TN=64 TK=64 M=512 K=5120 N=1280 T=half                    47.67      150      0.318   8.3%
+linearTiled TM=32 TN=32 TK=64 M=8192 K=1280 N=320 T=half                    47.54      150      0.317   8.3%
+linearTiled TM=32 TN=64 TK=64 M=2048 K=2560 N=640 T=half                    36.28      150      0.242   6.3%
+linearTiled TM=32 TN=64 TK=32 M=154 K=768 N=1280 T=half                     16.70      360      0.046   2.9%
+linearTiled TM=32 TN=64 TK=32 M=154 K=768 N=640 T=half                      14.41      300      0.048   2.5%
+linearTiled TM=32 TN=32 TK=32 M=154 K=768 N=320 T=half                      13.51      300      0.045   2.4%
+linearTiled TM=32 TN=64 TK=64 M=128 K=1280 N=1280 T=half                     9.23      180      0.051   1.6%
+linearTiled TM=32 TN=64 TK=64 M=128 K=5120 N=1280 T=half                     6.41       30      0.214   1.1%
+linearTiled TM=128 TN=64 TK=64 M=128 K=1280 N=10240 T=half                   4.12       30      0.137   0.7%
+linearTiled TM=32 TN=64 TK=32 M=77 K=768 N=768 T=half                        3.79       96      0.039   0.7%
+linearTiled TM=32 TN=64 TK=64 M=77 K=3072 N=768 T=half                       2.64       24      0.110   0.5%
+linearTiled TM=32 TN=64 TK=32 M=77 K=768 N=3072 T=half                       1.11       24      0.046   0.2%
+linearTiled TM=64 TN=32 TK=32 M=4096 K=512 N=512 T=half                      0.37        4      0.093   0.1%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                572.11     4948
+
+=== conv2d_cm_nhwc Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+conv2d_cm_nhwc OHxOW=64x64 in=320 out=320 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      50.10      210      0.239  15.4%
+conv2d_cm_nhwc OHxOW=64x64 in=640 out=320 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      27.60       60      0.460   8.5%
+conv2d_cm_nhwc OHxOW=16x16 in=1280 out=1280 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      27.05      300      0.090   8.3%
+conv2d_cm_nhwc OHxOW=8x8 in=2560 out=1280 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      26.52       90      0.295   8.1%
+conv2d_cm_nhwc OHxOW=64x64 in=960 out=320 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      21.91       30      0.730   6.7%
+conv2d_cm_nhwc OHxOW=8x8 in=1280 out=1280 k=3 s=2 BS_K=128 BS_KR=16 BS_NPQ=128      20.37       30      0.679   6.3%
+conv2d_cm_nhwc OHxOW=32x32 in=640 out=640 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      18.22      300      0.061   5.6%
+conv2d_cm_nhwc OHxOW=16x16 in=2560 out=1280 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      17.22       60      0.287   5.3%
+conv2d_cm_nhwc OHxOW=64x64 in=640 out=640 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      16.11       30      0.537   4.9%
+conv2d_cm_nhwc OHxOW=64x64 in=320 out=320 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128      15.22      300      0.051   4.7%
+conv2d_cm_nhwc OHxOW=16x16 in=640 out=640 k=3 s=2 BS_K=128 BS_KR=16 BS_NPQ=128      10.31       30      0.344   3.2%
+conv2d_cm_nhwc OHxOW=16x16 in=1920 out=1280 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       7.40       30      0.247   2.3%
+conv2d_cm_nhwc OHxOW=32x32 in=1920 out=640 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       6.58       30      0.219   2.0%
+conv2d_cm_nhwc OHxOW=8x8 in=1280 out=1280 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       5.77       60      0.096   1.8%
+conv2d_cm_nhwc OHxOW=64x64 in=640 out=320 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       5.72       60      0.095   1.8%
+conv2d_cm_nhwc OHxOW=128x128 in=512 out=512 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       5.31        7      0.759   1.6%
+conv2d_cm_nhwc OHxOW=32x32 in=320 out=320 k=3 s=2 BS_K=128 BS_KR=16 BS_NPQ=128       5.02       30      0.167   1.5%
+conv2d_cm_nhwc OHxOW=64x64 in=320 out=4 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       4.76       30      0.159   1.5%
+conv2d_cm_nhwc OHxOW=32x32 in=1280 out=640 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       4.55       30      0.152   1.4%
+conv2d_cm_nhwc OHxOW=64x64 in=960 out=320 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       3.83       30      0.128   1.2%
+conv2d_cm_nhwc OHxOW=512x512 in=128 out=128 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       3.75        5      0.751   1.2%
+conv2d_cm_nhwc OHxOW=256x256 in=256 out=256 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       3.40        5      0.681   1.0%
+conv2d_cm_nhwc OHxOW=32x32 in=960 out=640 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       3.32       30      0.111   1.0%
+conv2d_cm_nhwc OHxOW=64x64 in=512 out=512 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       3.17       10      0.317   1.0%
+conv2d_cm_nhwc OHxOW=512x512 in=256 out=256 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       2.62        1      2.621   0.8%
+conv2d_cm_nhwc OHxOW=256x256 in=512 out=512 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       2.23        1      2.231   0.7%
+conv2d_cm_nhwc OHxOW=16x16 in=640 out=1280 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       1.58       30      0.053   0.5%
+conv2d_cm_nhwc OHxOW=512x512 in=256 out=128 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       1.39        1      1.389   0.4%
+conv2d_cm_nhwc OHxOW=256x256 in=512 out=256 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       1.35        1      1.349   0.4%
+conv2d_cm_nhwc OHxOW=32x32 in=320 out=640 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       1.05       30      0.035   0.3%
+conv2d_cm_nhwc OHxOW=64x64 in=4 out=320 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       0.90       30      0.030   0.3%
+conv2d_cm_nhwc OHxOW=512x512 in=128 out=3 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       0.64        1      0.636   0.2%
+conv2d_cm_nhwc OHxOW=512x512 in=256 out=128 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       0.41        1      0.415   0.1%
+conv2d_cm_nhwc OHxOW=256x256 in=512 out=256 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       0.28        1      0.275   0.1%
+conv2d_cm_nhwc OHxOW=64x64 in=4 out=512 k=3 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       0.03        1      0.030   0.0%
+conv2d_cm_nhwc OHxOW=64x64 in=4 out=4 k=1 s=1 BS_K=128 BS_KR=16 BS_NPQ=128       0.02        1      0.015   0.0%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                325.71     1896
+
+=== flashAttention2 Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+flashAttention2 BR=128 BC=64 D=40 B=2 H=8 Sq=4096 Skv=4096 causal=0 T=half     297.87      150      1.986  94.0%
+flashAttention2 BR=128 BC=32 D=40 B=2 H=8 Sq=4096 Skv=77 causal=0 T=half      18.95      150      0.126   6.0%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                316.82      300
+
+=== winogradDomainGemmF43_v2 Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+winogradDomainGemmF43_v2 outHxW=8x8 in=1280 out=1280 tiles=8 T=half         56.81      330      0.172  24.9%
+winogradDomainGemmF43_v2 outHxW=16x16 in=1280 out=1280 tiles=32 T=half      38.00      210      0.181  16.7%
+winogradDomainGemmF43_v2 outHxW=8x8 in=2560 out=1280 tiles=8 T=half         30.50       90      0.339  13.4%
+winogradDomainGemmF43_v2 outHxW=32x32 in=640 out=640 tiles=128 T=half       25.20      180      0.140  11.0%
+winogradDomainGemmF43_v2 outHxW=16x16 in=2560 out=1280 tiles=32 T=half      22.86       60      0.381  10.0%
+winogradDomainGemmF43_v2 outHxW=32x32 in=1280 out=1280 tiles=128 T=half      14.37       30      0.479   6.3%
+winogradDomainGemmF43_v2 outHxW=32x32 in=1920 out=640 tiles=128 T=half      12.01       30      0.400   5.3%
+winogradDomainGemmF43_v2 outHxW=16x16 in=1920 out=1280 tiles=32 T=half       8.73       30      0.291   3.8%
+winogradDomainGemmF43_v2 outHxW=32x32 in=1280 out=640 tiles=128 T=half       8.28       30      0.276   3.6%
+winogradDomainGemmF43_v2 outHxW=32x32 in=960 out=640 tiles=128 T=half        5.92       30      0.197   2.6%
+winogradDomainGemmF43_v2 outHxW=16x16 in=640 out=1280 tiles=32 T=half        3.33       30      0.111   1.5%
+winogradDomainGemmF43_v2 outHxW=32x32 in=320 out=640 tiles=128 T=half        2.12       30      0.071   0.9%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                228.12     1080
+
+=== flashAttention2_tiled Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+flashAttention2_tiled BR=16 BC=32 D=80 B=2 H=8 Sq=1024 Skv=1024 causal=0 T=half      91.47      150      0.610  90.1%
+flashAttention2_tiled BR=16 BC=32 D=80 B=2 H=8 Sq=1024 Skv=77 causal=0 T=half       9.63      150      0.064   9.5%
+flashAttention2_tiled BR=8 BC=32 D=64 B=1 H=12 Sq=77 Skv=77 causal=1 T=half       0.43       24      0.018   0.4%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                101.53      324
+
+=== flashAttention2_small Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+flashAttention2_small WPB=8 BC=32 D=160 B=2 H=8 Sq=256 Skv=256 causal=0 T=half      30.50      150      0.203  67.8%
+flashAttention2_small WPB=8 BC=32 D=160 B=2 H=8 Sq=256 Skv=77 causal=0 T=half      11.46      150      0.076  25.5%
+flashAttention2_small WPB=8 BC=32 D=160 B=2 H=8 Sq=64 Skv=77 causal=0 T=half       1.77       30      0.059   3.9%
+flashAttention2_small WPB=8 BC=32 D=160 B=2 H=8 Sq=64 Skv=64 causal=0 T=half       1.28       30      0.043   2.9%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                 45.01      360
+
+=== winogradInputTransformBlock16 Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+winogradInputTransformBlock16 outHxW=32x32 in=640 out=640 tiles=128 T=half       3.58      180      0.020  22.4%
+winogradInputTransformBlock16 outHxW=8x8 in=1280 out=1280 tiles=8 T=half       2.75      330      0.008  17.2%
+winogradInputTransformBlock16 outHxW=16x16 in=1280 out=1280 tiles=32 T=half       2.60      210      0.012  16.3%
+winogradInputTransformBlock16 outHxW=32x32 in=1920 out=640 tiles=128 T=half       1.33       30      0.044   8.3%
+winogradInputTransformBlock16 outHxW=16x16 in=2560 out=1280 tiles=32 T=half       1.10       60      0.018   6.9%
+winogradInputTransformBlock16 outHxW=32x32 in=1280 out=640 tiles=128 T=half       0.95       30      0.032   5.9%
+winogradInputTransformBlock16 outHxW=8x8 in=2560 out=1280 tiles=8 T=half       0.92       90      0.010   5.7%
+winogradInputTransformBlock16 outHxW=32x32 in=1280 out=1280 tiles=128 T=half       0.80       30      0.027   5.0%
+winogradInputTransformBlock16 outHxW=32x32 in=960 out=640 tiles=128 T=half       0.79       30      0.026   4.9%
+winogradInputTransformBlock16 outHxW=16x16 in=1920 out=1280 tiles=32 T=half       0.46       30      0.015   2.9%
+winogradInputTransformBlock16 outHxW=32x32 in=320 out=640 tiles=128 T=half       0.41       30      0.014   2.5%
+winogradInputTransformBlock16 outHxW=16x16 in=640 out=1280 tiles=32 T=half       0.30       30      0.010   1.9%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                 15.99     1080
+
+=== winogradOutputTransformBlock16 Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+winogradOutputTransformBlock16 outHxW=32x32 in=640 out=640 tiles=128 T=half       3.97      180      0.022  26.2%
+winogradOutputTransformBlock16 outHxW=8x8 in=1280 out=1280 tiles=8 T=half       3.04      330      0.009  20.0%
+winogradOutputTransformBlock16 outHxW=16x16 in=1280 out=1280 tiles=32 T=half       2.84      210      0.014  18.7%
+winogradOutputTransformBlock16 outHxW=32x32 in=1280 out=1280 tiles=128 T=half       0.89       30      0.030   5.8%
+winogradOutputTransformBlock16 outHxW=8x8 in=2560 out=1280 tiles=8 T=half       0.82       90      0.009   5.4%
+winogradOutputTransformBlock16 outHxW=16x16 in=2560 out=1280 tiles=32 T=half       0.74       60      0.012   4.9%
+winogradOutputTransformBlock16 outHxW=32x32 in=960 out=640 tiles=128 T=half       0.53       30      0.018   3.5%
+winogradOutputTransformBlock16 outHxW=32x32 in=1920 out=640 tiles=128 T=half       0.53       30      0.018   3.5%
+winogradOutputTransformBlock16 outHxW=32x32 in=1280 out=640 tiles=128 T=half       0.53       30      0.018   3.5%
+winogradOutputTransformBlock16 outHxW=32x32 in=320 out=640 tiles=128 T=half       0.51       30      0.017   3.4%
+winogradOutputTransformBlock16 outHxW=16x16 in=640 out=1280 tiles=32 T=half       0.41       30      0.014   2.7%
+winogradOutputTransformBlock16 outHxW=16x16 in=1920 out=1280 tiles=32 T=half       0.37       30      0.012   2.4%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                 15.16     1080
+
+=== linearGemv Breakdown ===
+Variant                                                                 Total(ms)    Calls    Avg(ms)      %
+--------------------------------------------------------------------------------
+linearGemv TM=128 TN=64 TK=32 M=2 K=1280 N=1280 T=half                       5.69      390      0.015  55.6%
+linearGemv TM=128 TN=64 TK=32 M=2 K=1280 N=320 T=half                        2.19      150      0.015  21.4%
+linearGemv TM=128 TN=64 TK=32 M=2 K=1280 N=640 T=half                        2.02      150      0.013  19.7%
+linearGemv TM=128 TN=64 TK=32 M=2 K=320 N=1280 T=half                        0.33       30      0.011   3.2%
+--------------------------------------------------------------------------------
+GROUP TOTAL                                                                 10.22      720
+
+
+=== Memory Stats ===
+Scratch allocator (StackAllocator):
+  pages:            current=1  peak=1
+  capacity:         current=1024.00 MB  peak=1024.00 MB
+  used:             current=0.00 MB  peak=704.00 MB
+  allocs since reset: calls=18488  pageAdds=0  maxReq=128.00 MB

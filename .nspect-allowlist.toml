@@ -1,0 +1,51 @@
+version = "1.0.0"
+
+[oss]
+
+[oss.excluded]
+
+# MLKL vendors the Slang compiler as a submodule (external/slang) but builds
+# only a small slice of it: source/core, source/compiler-core, and include.
+# The Slang runtime compiler is consumed as prebuilt binaries via
+# external/slang-rhi, not built from this tree. The directories excluded below
+# are present in the Slang submodule but are never built, linked, or shipped by
+# MLKL, so their contents must not be attributed as MLKL dependencies. These are
+# the same paths that setup.sh / setup.bat prune from developer checkouts via
+# sparse-checkout.
+
+[[oss.excluded.directories]]
+paths = ['external/slang/external/.*']
+comment = "Slang's own bundled third-party submodules (glslang, spirv-tools, spirv-headers, glm, imgui, lua, tinyobjloader, vulkan-headers, miniz, lz4, metal-cpp, optix-dev, nested slang-rhi, slang-binaries). MLKL does not build the Slang compiler or tools, so none of these are used."
+
+[[oss.excluded.directories]]
+paths = ['external/slang/extras/.*']
+comment = "Slang's 'scaler' Go utility and its go.mod transitive dependency graph (grpc, opentelemetry, google-cloud-go, etc.). Not built or shipped by MLKL."
+
+[[oss.excluded.directories]]
+paths = [
+    'external/slang/tests/.*',
+    'external/slang/tools/.*',
+    'external/slang/examples/.*',
+    'external/slang/docs/.*',
+    'external/slang/prelude/.*',
+    'external/slang/cmake/.*',
+    'external/slang/\.github/.*',
+    'external/slang/\.claude/.*',
+]
+comment = "Slang tests, tooling, docs, and build scripts that MLKL does not compile. Only source/core, source/compiler-core, and include are built from the Slang submodule; those remain scanned so Slang itself is still attributed."
+
+[[oss.excluded.directories]]
+paths = [
+    'external/slang-rhi/examples/.*',
+    'external/slang-rhi/tests/.*',
+    'external/slang-rhi/docs/.*',
+    'external/slang-rhi/tools/.*',
+]
+comment = "slang-rhi example, test, doc, and tool code that MLKL does not build. MLKL builds only the slang-rhi library (include/, src/), which remains scanned so slang-rhi stays attributed."
+
+[[oss.excluded.directories]]
+paths = [
+    'external/unordered_dense/test/.*',
+    'external/unordered_dense/data/.*',
+]
+comment = "unordered_dense test suite and test data. unordered_dense is a header-only library; MLKL uses only include/, so test/ and data/ are not built. The component is still declared via its package manifest."

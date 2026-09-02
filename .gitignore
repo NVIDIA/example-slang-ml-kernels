@@ -1,0 +1,52 @@
+# Build directories
+build/
+build-*/
+cmake-build-*/
+
+# Generated files
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.pdb
+*.exp
+*.ilk
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+
+# External dependencies
+downloads/
+
+# Note: external/slang/, external/slang-rhi/, external/lz4/, external/miniz/, external/unordered_dense/, and external/imgui/ are submodules and should be tracked
+
+# IDE files
+.vs/
+.vscode/
+*.sln
+*.vcxproj*
+*.user
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+log-*.txt
+*.bin
+
+**/data
+__pycache__/
+*.pth
+/models
+/test_data/
+/.shadercache
+*.png
+/sd15_profile_trace.json
