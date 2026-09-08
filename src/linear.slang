@@ -378,10 +378,10 @@ void linearTiled_cm<
     
     static const uint Ash_stride = TILE_K + 8;
     static const uint Bsh_stride = TILE_N + 8;
-    // When USE_SCALES, Ash_w stores scaled input directly as TWeightElement (FP8) to avoid
-    // the lossy BF16->FP8 conversion that CoopMat type casting would do.
-    // When !USE_SCALES, Ash_i stores input as TElement.
-    static groupshared TWeightElement Ash_w[TILE_M * Ash_stride];
+    // A is always staged in the input-typed tile (Ash_i). For USE_SCALES (FP8), the values are
+    // scaled/clamped on the way in and quantized to the weight type via the CoopMat conversion
+    // (MatATWeight(matA)). Loading a CoopMat directly from an FP8 groupshared tile is miscompiled
+    // by some drivers once M spans multiple tiles, so we avoid it.
     static groupshared TElement Ash_i[TILE_M * Ash_stride];
     static groupshared TWeightElement Bsh[TILE_K * Bsh_stride]; // K x N
     static const uint TILE_NV = TILE_N / 4;
@@ -420,17 +420,23 @@ void linearTiled_cm<
                         params.input.evalVec4(int(globalRow), int(globalKVec), emptyVec4);
                     if (USE_SCALES)
                     {
-                        // Scale in float, clamp to weight type range, quantize directly to TWeightElement.
+                        // Scale + clamp to the weight (FP8) range, but store the result in the
+                        // input-typed shared tile (Ash_i). The FP8 quantization then happens via
+                        // the CoopMat type conversion below (MatATWeight(matA)), exactly like the
+                        // non-scaled path. This deliberately avoids loading a cooperative matrix
+                        // directly from an FP8 groupshared tile, which some drivers miscompile:
+                        // results are correct for a single M tile but diverge once M spans
+                        // multiple tiles.
                         float minV = TWeightElement.minVal().as<float>();
                         float maxV = TWeightElement.maxVal().as<float>();
                         float s0 = clamp(a4[0].as<float>() * invScaleF, minV, maxV);
                         float s1 = clamp(a4[1].as<float>() * invScaleF, minV, maxV);
                         float s2 = clamp(a4[2].as<float>() * invScaleF, minV, maxV);
                         float s3 = clamp(a4[3].as<float>() * invScaleF, minV, maxV);
-                        Ash_w[idx + 0] = TWeightElement.pack(s0.as<TWeightElement.UnpackedType>());
-                        Ash_w[idx + 1] = TWeightElement.pack(s1.as<TWeightElement.UnpackedType>());
-                        Ash_w[idx + 2] = TWeightElement.pack(s2.as<TWeightElement.UnpackedType>());
-                        Ash_w[idx + 3] = TWeightElement.pack(s3.as<TWeightElement.UnpackedType>());
+                        Ash_i[idx + 0] = TElement.pack(TElement.UnpackedType(s0));
+                        Ash_i[idx + 1] = TElement.pack(TElement.UnpackedType(s1));
+                        Ash_i[idx + 2] = TElement.pack(TElement.UnpackedType(s2));
+                        Ash_i[idx + 3] = TElement.pack(TElement.UnpackedType(s3));
                     }
                     else
                     {
@@ -442,20 +448,11 @@ void linearTiled_cm<
                 }
                 else
                 {
-                    if (USE_SCALES)
-                    {
-                        Ash_w[idx + 0] = zeroWeight;
-                        Ash_w[idx + 1] = zeroWeight;
-                        Ash_w[idx + 2] = zeroWeight;
-                        Ash_w[idx + 3] = zeroWeight;
-                    }
-                    else
-                    {
-                        Ash_i[idx + 0] = zeroInput;
-                        Ash_i[idx + 1] = zeroInput;
-                        Ash_i[idx + 2] = zeroInput;
-                        Ash_i[idx + 3] = zeroInput;
-                    }
+                    // Both scaled (FP8) and non-scaled paths now stage A in the input-typed tile.
+                    Ash_i[idx + 0] = zeroInput;
+                    Ash_i[idx + 1] = zeroInput;
+                    Ash_i[idx + 2] = zeroInput;
+                    Ash_i[idx + 3] = zeroInput;
                 }
             }
         }
@@ -520,16 +517,10 @@ void linearTiled_cm<
             });
             matACvt = MatATWeight(matA);
         }
-        else if (USE_SCALES)
-        {
-            // Ash_w already contains TWeightElement (scaled + quantized during shared mem load).
-            matACvt = MatATWeight.Load<linalg.CoopMatMatrixLayout.RowMajor, TILE_M * Ash_stride>(
-                Ash_w,
-                0,
-                Ash_stride);
-        }
         else
         {
+            // BF16 and FP8 (scaled) both land here: A is staged in Ash_i (input type) and the
+            // FP8 quantization happens through the CoopMat conversion MatATWeight(matA).
             MatATInput matA;
             if (inputIsContiguous)
             {
