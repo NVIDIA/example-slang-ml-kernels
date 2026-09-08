@@ -193,6 +193,7 @@ static SlangResult loadShardFile(const String& path, SafeTensorShard& outShard)
         bool hasDtype = false;
         bool hasShape = false;
         bool hasDataOffsets = false;
+        bool unsupportedDtype = false;
 
         for (const auto& field : fields)
         {
@@ -204,7 +205,20 @@ static SlangResult loadShardFile(const String& path, SafeTensorShard& outShard)
                     return SLANG_FAIL;
                 UnownedStringSlice dtypeStr = container->getString(field.value);
                 if (!parseElementType(dtypeStr, tensorInfo.dtype))
-                    return SLANG_FAIL;
+                {
+                    // The reader doesn't support this dtype (e.g. I64/U64/BOOL/F64).
+                    // Such tensors are bookkeeping metadata the compute path never
+                    // consumes, so skip them instead of rejecting the whole file --
+                    // matching how PyTorch/diffusers loaders ignore unused keys.
+                    logInfo(
+                        "warning: skipping tensor '%.*s': unsupported dtype '%.*s'\n",
+                        (int)name.getLength(),
+                        name.begin(),
+                        (int)dtypeStr.getLength(),
+                        dtypeStr.begin());
+                    unsupportedDtype = true;
+                    break;
+                }
                 hasDtype = true;
             }
             else if (fieldName == toSlice("shape"))
@@ -249,6 +263,10 @@ static SlangResult loadShardFile(const String& path, SafeTensorShard& outShard)
                 hasDataOffsets = true;
             }
         }
+
+        // Skip tensors with a dtype the reader can't represent (already logged above).
+        if (unsupportedDtype)
+            continue;
 
         if (!hasDtype || !hasShape || !hasDataOffsets)
             return SLANG_FAIL;
