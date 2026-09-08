@@ -1053,6 +1053,10 @@ static SlangResult runLinearBf16InputFp8ScaledImpl(InferencingContext* context, 
     {
         // CoopMat-friendly case.
         SLANG_RETURN_ON_FAIL(runCase(32, 64, 64, 32, 16, 32, LinearAlgorithm::Tiled, true));
+        // Large-M / denoiser-sized cases. These regress a driver-sensitive bug where the FP8
+        // coopmat path produced wrong results once M spanned multiple tiles (see linear.slang).
+        SLANG_RETURN_ON_FAIL(runCase(1024, 64, 64, 32, 16, 32, LinearAlgorithm::Tiled, true));
+        SLANG_RETURN_ON_FAIL(runCase(256, 3072, 3072, 32, 64, 32, LinearAlgorithm::Tiled, true));
     }
 
     return SLANG_OK;
